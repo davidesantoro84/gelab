@@ -15,6 +15,7 @@ Le ricette restano nel browser del dispositivo in uso e **non si sincronizzano**
 | Percorso | Contenuto |
 | --- | --- |
 | `js/config/balance.js` | **Coefficienti e formule di bilanciamento** |
+| `js/config/report.js` | Pulsante «Segnala»: messaggio e link per Claude Code |
 | `js/config/catalog.js` | Categorie e campi degli ingredienti |
 | `js/domain/` | Modello dati e calcoli, senza interfaccia |
 | `js/data/seed.js` | Dati dimostrativi |
