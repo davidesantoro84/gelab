@@ -1,10 +1,9 @@
 {
-  "name": "gelato-assistant",
-  "version": "0.1.0",
+  "name": "gelab",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js */tests/*.test.js"
   }
 }

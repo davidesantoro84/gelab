@@ -1,20 +1,20 @@
-# Gelato Assistant – MVP 0.1
+# gelab
 
-Assistente per gestire e bilanciare le ricette di gelateria artigianale. Funziona nel browser, su computer, tablet e telefono.
+Raccolta di web app, una per cartella. Sito: <https://davidesantoro84.github.io/gelab/>
 
-> **Attenzione:** ricette, ingredienti, coefficienti e formule inclusi sono **dimostrativi**. Non sono dati professionali validati.
+| Cartella | App |
+| --- | --- |
+| [`gelateria/`](gelateria/README.md) | Gelato Assistant: ricette e bilanciamento per gelateria |
 
-## Avvio in locale
+## Uso in locale
 
-Serve [Node.js](https://nodejs.org) 22 o successivo. Non c'è nulla da installare o compilare.
+Serve [Node.js](https://nodejs.org) 22 o successivo. Non c'è nulla da installare.
 
 ```bash
 npm start
 ```
 
-Poi apri <http://localhost:8080>. L'app non si avvia con un doppio clic su `index.html`, perché i browser bloccano i moduli JavaScript aperti da file.
-
-Test dei calcoli e dei dati:
+Poi apri <http://localhost:8080>. Per eseguire i test di tutte le app:
 
 ```bash
 npm test
@@ -22,27 +22,4 @@ npm test
 
 ## Pubblicazione
 
-GitHub Pages può servire la cartella principale del repository così com'è: *Settings → Pages → Deploy from a branch → cartella `/ (root)`*.
-
-## Dove sono i dati
-
-Le ricette restano nel browser del dispositivo in uso e **non si sincronizzano** tra dispositivi. «Copia dei dati» permette di scaricarle e caricarle altrove. Cancellare i dati del browser elimina anche le ricette.
-
-## Struttura
-
-| Percorso | Contenuto |
-| --- | --- |
-| `js/config/balance.js` | **Coefficienti e formule di bilanciamento** |
-| `js/config/catalog.js` | Categorie e campi degli ingredienti |
-| `js/domain/` | Modello dati e calcoli, senza interfaccia |
-| `js/data/seed.js` | Dati dimostrativi |
-| `js/data/store.js` | Operazioni sui dati |
-| `js/data/storage.js` | Salvataggio nel browser, sostituibile con un'API |
-| `js/ui/` | Interfaccia: una vista per sezione in `views/` |
-| `server.js` | Server per il solo uso locale |
-
-HTML, CSS e JavaScript standard, senza dipendenze.
-
-### Come si calcola il bilanciamento
-
-I valori degli ingredienti sono per 100 g. Ogni parametro della ricetta è la media dei valori degli ingredienti, pesata sulle quantità. In `js/config/balance.js` si possono cambiare i coefficienti (`terms`) o indicare una formula propria (`compute`).
+A ogni modifica su `main`, il workflow `.github/workflows/pubblica.yml` esegue i test e, solo se riescono, pubblica il sito. In *Settings → Pages* la voce **Source** deve essere **GitHub Actions**.

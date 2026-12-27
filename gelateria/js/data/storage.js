@@ -1,5 +1,6 @@
 // Salvataggio nel browser. Per passare a un'API basta un altro oggetto
 // con gli stessi metodi asincroni load() e save().
+// NON CAMBIARE: con un'altra chiave gli utenti non ritroverebbero le proprie ricette.
 export const STORAGE_KEY = 'gelato-assistant';
 
 export const localStorageAdapter = {

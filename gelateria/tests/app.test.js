@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { calculateBalance, resolveItems, scaleItems, totalGrams } from '../js/domain/calculations.js';
 import { isValidDatabase } from '../js/domain/model.js';
 import { createSeed } from '../js/data/seed.js';
+import { STORAGE_KEY } from '../js/data/storage.js';
 import { createStore } from '../js/data/store.js';
 import { formatGrams, parseNumber } from '../js/ui/format.js';
 import { html } from '../js/ui/html.js';
@@ -15,6 +16,10 @@ const memoryAdapter = (data = null) => ({
   async load() { return structuredClone(this.data); },
   async save(db) { if (this.fail) throw new Error('pieno'); this.data = structuredClone(db); },
   async setAside() { this.aside = this.data; },
+});
+
+test('la chiave di salvataggio non cambia: i dati degli utenti dipendono da questa', () => {
+  assert.equal(STORAGE_KEY, 'gelato-assistant');
 });
 
 test('i dati dimostrativi sono coerenti', () => {
