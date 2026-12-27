@@ -1,12 +1,9 @@
-import {
-  COMPOSITION_FIELDS, INGREDIENT_CATEGORIES, POWER_FIELDS, RECIPE_CATEGORIES,
-} from '../config/catalog.js';
+import { RECIPE_CATEGORIES } from '../config/catalog.js';
 import { ConflictError } from '../data/store.js';
-import { formatValue, parseNumber, toInput } from './format.js';
 import { html, setHtml } from './html.js';
 
 const SAVE_ERROR = 'Non è stato possibile salvare: lo spazio del browser è pieno o bloccato.';
-const saveError = (error) => (error instanceof ConflictError ? error.message : SAVE_ERROR);
+export const saveError = (error) => (error instanceof ConflictError ? error.message : SAVE_ERROR);
 
 let toastTimer;
 export function toast(message) {
@@ -29,11 +26,22 @@ export async function attempt(operation) {
   }
 }
 
+/** Chiede conferma prima di sostituire gli stessi dati, cambiati in un'altra scheda. */
+export async function resolvingConflicts(operation) {
+  try {
+    return await operation(false);
+  } catch (error) {
+    if (!(error instanceof ConflictError)
+      || !confirm('Gli stessi dati sono stati cambiati anche in un’altra scheda. Vuoi sostituirli con le modifiche che vedi qui?')) throw error;
+    return operation(true);
+  }
+}
+
 /**
  * Apre una finestra con un modulo. `onSubmit(FormData, form)` restituisce
  * un messaggio d'errore da mostrare, oppure niente per chiudere.
  */
-export function openForm({ title, body, submitLabel, onSubmit, onOpen }) {
+export function openForm({ title, body, submitLabel, onSubmit, onOpen, onClose }) {
   const dialog = document.createElement('dialog');
   setHtml(dialog, html`
     <form novalidate aria-labelledby="dialog-title">
@@ -51,7 +59,7 @@ export function openForm({ title, body, submitLabel, onSubmit, onOpen }) {
   let busy = false;
 
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('close', () => { dialog.remove(); onClose?.(); });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
@@ -69,11 +77,11 @@ export function openForm({ title, body, submitLabel, onSubmit, onOpen }) {
   onOpen?.(form, () => dialog.close());
 }
 
-const field = (label, control, className = '') =>
+export const field = (label, control, className = '') =>
   html`<label class="field ${className}"><span>${label}</span>${control}</label>`;
 
-const text = (data, name) => data.get(name).trim();
-const options = (list, selected) => list.map(({ id, label }) =>
+export const text = (data, name) => data.get(name).trim();
+export const options = (list, selected) => list.map(({ id, label }) =>
   html`<option value="${id}" ${id === selected && html`selected`}>${label}</option>`);
 
 export function recipeDialog({ recipe, versionName, onSave }) {
@@ -110,55 +118,6 @@ export function versionDialog({ currentName, takenNames, onSave }) {
       if (!name) return 'Scrivi il nome della versione.';
       if (takenNames.some((n) => n.toLowerCase() === name.toLowerCase())) return 'Esiste già una versione con questo nome.';
       try { await onSave(name); } catch (error) { return saveError(error); }
-    },
-  });
-}
-
-export function ingredientDialog({ ingredient, onSave }) {
-  const numeric = (f) => field(f.label,
-    html`<input name="${f.id}" inputmode="decimal" autocomplete="off" value="${ingredient ? toInput(ingredient[f.id]) : '0'}">`);
-  const categories = INGREDIENT_CATEGORIES.map((c) => ({ id: c, label: c }));
-
-  openForm({
-    title: ingredient ? 'Dati ingrediente' : 'Nuovo ingrediente',
-    submitLabel: 'Salva ingrediente',
-    body: html`
-      ${ingredient && html`<p class="muted">Le modifiche valgono per tutte le ricette che usano questo ingrediente.${ingredient.demo && ' I valori attuali sono dimostrativi: sostituiscili con quelli della scheda tecnica.'}</p>`}
-      ${field('Nome', html`<input name="name" value="${ingredient?.name}" maxlength="80" autocomplete="off">`)}
-      ${field('Categoria', html`<select name="category">${options(categories, ingredient?.category)}</select>`)}
-      <fieldset><legend>Composizione, in grammi per 100 g</legend>
-        <div class="field-grid">${COMPOSITION_FIELDS.map(numeric)}</div>
-        <p class="sum" aria-live="polite"></p>
-      </fieldset>
-      <fieldset><legend>Potere dolcificante e anticongelante, per 100 g</legend>
-        <div class="field-grid">${POWER_FIELDS.map(numeric)}</div>
-        <p class="muted small">Scala usata nei dati dimostrativi: saccarosio = 100.</p>
-      </fieldset>`,
-    onOpen(form) {
-      const showSum = () => {
-        const sum = COMPOSITION_FIELDS.reduce((s, f) => s + (parseNumber(form.elements[f.id].value) || 0), 0);
-        const complete = Math.abs(sum - 100) < 0.05;
-        const line = form.querySelector('.sum');
-        line.textContent = `Somma: ${formatValue(sum, 'g')}${complete ? '' : ' – dovrebbe essere 100 g'}`;
-        line.classList.toggle('warning', !complete);
-      };
-      form.addEventListener('input', showSum);
-      showSum();
-    },
-    async onSubmit(data, form) {
-      if (!text(data, 'name')) return 'Scrivi il nome dell’ingrediente.';
-      const entry = { id: ingredient?.id, name: text(data, 'name'), category: data.get('category') };
-      for (const f of [...COMPOSITION_FIELDS, ...POWER_FIELDS]) {
-        entry[f.id] = parseNumber(data.get(f.id));
-        if (Number.isNaN(entry[f.id])) {
-          form.elements[f.id].focus();
-          return `Controlla il valore di «${f.label}»: serve un numero, per esempio 12,5.`;
-        }
-      }
-      if (COMPOSITION_FIELDS.reduce((s, f) => s + entry[f.id], 0) > 100.5) {
-        return 'La composizione supera 100 g: controlla i valori.';
-      }
-      try { await onSave(entry); } catch (error) { return saveError(error); }
     },
   });
 }

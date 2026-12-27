@@ -25,6 +25,10 @@ function merge(current, mine, { base, overwrite = false } = {}) {
   return merged;
 }
 
+const usesIn = ({ recipes, versions }, ingredientId) => [...new Set(versions
+  .filter((v) => v.items.some((i) => i.ingredientId === ingredientId))
+  .map((v) => recipes.find((r) => r.id === v.recipeId).name))];
+
 /** Unico punto di accesso ai dati per l'interfaccia. */
 export async function createStore(adapter) {
   let db;
@@ -96,6 +100,14 @@ export async function createStore(adapter) {
       const entry = { ...data, id: data.id ?? newId('ing'), demo: false };
       mergeInto(next.ingredients, entry, options);
       return entry;
+    }),
+
+    /** Nomi delle ricette che usano l'ingrediente. */
+    usesOf: (id) => usesIn(db, id),
+
+    deleteIngredient: (id) => commit((next) => {
+      if (usesIn(next, id).length) throw new ConflictError('Non eliminato: l’ingrediente è usato in una ricetta.');
+      next.ingredients = next.ingredients.filter((i) => i.id !== id);
     }),
 
     addRecipe: (data) => commit((next) => {

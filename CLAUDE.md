@@ -15,7 +15,7 @@ Contiene una sola app: Gelato Assistant, web app statica pubblicata su GitHub Pa
 - `server.js`: server solo per l'uso in locale (`npm start`).
 
 ## Codice
-- HTML, CSS e JavaScript standard, senza dipendenze né compilazione. L'interfaccia è in italiano e deve funzionare anche sul telefono.
+- HTML, CSS e JavaScript standard, senza dipendenze né compilazione. Unica eccezione: `vendor/ocr/`, il lettore delle foto delle etichette, scelto perché funziona sul telefono, gratis e senza inviare le foto. L'interfaccia è in italiano e deve funzionare anche sul telefono.
 - Usa percorsi relativi: il sito sta sotto `/gelab/`. Fa eccezione `404.html`, che risponde a qualsiasi indirizzo.
 - Non rimettere il pulsante «Segnala»: l'utente non lo vuole.
 

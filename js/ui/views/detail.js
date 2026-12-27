@@ -1,11 +1,11 @@
 import { INGREDIENT_CATEGORIES, recipeCategoryLabel } from '../../config/catalog.js';
 import { calculateBalance, resolveItems, totalGrams } from '../../domain/calculations.js';
-import { ConflictError } from '../../data/store.js';
 import { toSteps } from '../../domain/model.js';
 import { balanceTable } from '../balance-table.js';
-import { attempt, ingredientDialog, recipeDialog, toast, versionDialog } from '../dialogs.js';
+import { attempt, recipeDialog, resolvingConflicts, toast, versionDialog } from '../dialogs.js';
 import { formatGrams, formatValue, parseNumber, toInput } from '../format.js';
 import { html, setHtml } from '../html.js';
+import { ingredientDialog } from '../ingredient-dialog.js';
 
 /** Si lavora su una bozza: la ricetta salvata cambia solo premendo «Salva». */
 export function detailView(root, { store, navigate, versionId }) {
@@ -126,17 +126,6 @@ export function detailView(root, { store, navigate, versionId }) {
 
   /** Passaggi vuoti esclusi e numerazione in ordine. */
   const tidySteps = () => toSteps(version.steps.map((s) => s.description.trim()).filter(Boolean));
-
-  /** Chiede conferma prima di sostituire gli stessi dati, cambiati in un'altra scheda. */
-  async function resolvingConflicts(operation) {
-    try {
-      return await operation(false);
-    } catch (error) {
-      if (!(error instanceof ConflictError)
-        || !confirm('Gli stessi dati sono stati cambiati anche in un’altra scheda. Vuoi sostituirli con le modifiche che vedi qui?')) throw error;
-      return operation(true);
-    }
-  }
 
   function addItem(ingredientId) {
     let index = version.items.findIndex((i) => i.ingredientId === ingredientId);

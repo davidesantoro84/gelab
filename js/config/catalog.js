@@ -16,6 +16,12 @@ export const COMPOSITION_FIELDS = [
   { id: 'otherSolids', label: 'Altri solidi' },
   { id: 'water', label: 'Acqua' },
 ];
+/** Altri valori dell'etichetta: servono a stimare altri solidi e acqua. */
+export const LABEL_FIELDS = [
+  { id: 'carbs', label: 'Carboidrati' },
+  { id: 'fiber', label: 'Fibre' },
+  { id: 'salt', label: 'Sale' },
+];
 export const POWER_FIELDS = [
   { id: 'pod', label: 'POD' },
   { id: 'pac', label: 'PAC' },

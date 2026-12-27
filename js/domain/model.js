@@ -1,6 +1,8 @@
 /**
  * Modello dati
- *   Ingredient       { id, name, category, sugars, fats, proteins, otherSolids, water, pod, pac, demo }
+ *   Ingredient       { id, name, category, sugars, fats, proteins, otherSolids, water, pod, pac, demo, label? }
+ *     label          { carbs, fiber, salt, sugarType, estimated } – altri valori dell'etichetta (null se mancano)
+ *                    e campi stimati dall'app; manca negli ingredienti salvati prima che esistesse
  *   Recipe           { id, name, category, description }
  *   RecipeVersion    { id, recipeId, name, items: RecipeIngredient[], steps: ProcedureStep[], demo }
  *   RecipeIngredient { ingredientId, grams }
@@ -29,6 +31,7 @@ export const createVersion = ({ recipeId, name, items = [], steps = [] }) => ({
 });
 
 const isText = (v) => typeof v === 'string';
+const isLabel = (v) => v === undefined || (v !== null && typeof v === 'object' && Array.isArray(v.estimated));
 const isAmount = (v) => Number.isFinite(v) && v >= 0;
 
 /** Controlla la struttura dei dati (archivio locale o copia importata). */
@@ -46,7 +49,7 @@ export function isValidDatabase(db) {
   const recipeIds = new Set(recipes.map((r) => r.id));
   const categoryIds = new Set(RECIPE_CATEGORIES.map((c) => c.id));
 
-  return ingredients.every((i) => isText(i.category) && numeric.every((f) => isAmount(i[f])))
+  return ingredients.every((i) => isText(i.category) && isLabel(i.label) && numeric.every((f) => isAmount(i[f])))
     && recipes.every((r) => categoryIds.has(r.category) && isText(r.description)
       && versions.some((v) => v.recipeId === r.id))
     && versions.every((v) => recipeIds.has(v.recipeId)
