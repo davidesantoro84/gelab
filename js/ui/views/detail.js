@@ -1,5 +1,6 @@
 import { INGREDIENT_CATEGORIES, recipeCategoryLabel } from '../../config/catalog.js';
 import { calculateBalance, resolveItems, totalGrams } from '../../domain/calculations.js';
+import { ConflictError } from '../../data/store.js';
 import { toSteps } from '../../domain/model.js';
 import { balanceTable } from '../balance-table.js';
 import { attempt, ingredientDialog, recipeDialog, toast, versionDialog } from '../dialogs.js';
@@ -15,7 +16,9 @@ export function detailView(root, { store, navigate, versionId }) {
     return null;
   }
 
-  const recipe = { ...store.recipe(savedVersion.recipeId) };
+  const savedRecipe = store.recipe(savedVersion.recipeId);
+  const base = { recipe: savedRecipe, version: savedVersion };
+  const recipe = { ...savedRecipe };
   const version = structuredClone(savedVersion);
   version.steps.sort((a, b) => a.order - b.order);
   const siblings = store.versionsOf(recipe.id);
@@ -124,6 +127,17 @@ export function detailView(root, { store, navigate, versionId }) {
   /** Passaggi vuoti esclusi e numerazione in ordine. */
   const tidySteps = () => toSteps(version.steps.map((s) => s.description.trim()).filter(Boolean));
 
+  /** Chiede conferma prima di sostituire gli stessi dati, cambiati in un'altra scheda. */
+  async function resolvingConflicts(operation) {
+    try {
+      return await operation(false);
+    } catch (error) {
+      if (!(error instanceof ConflictError)
+        || !confirm('Gli stessi dati sono stati cambiati anche in un’altra scheda. Vuoi sostituirli con le modifiche che vedi qui?')) throw error;
+      return operation(true);
+    }
+  }
+
   function addItem(ingredientId) {
     let index = version.items.findIndex((i) => i.ingredientId === ingredientId);
     if (index < 0) index = version.items.push({ ingredientId, grams: 0 }) - 1;
@@ -151,19 +165,29 @@ export function detailView(root, { store, navigate, versionId }) {
       },
     }),
     'new-version': () => quantitiesAreValid() && versionDialog({
-      currentName: savedVersion.name,
-      takenNames: siblings.map((v) => v.name),
+      currentName: version.name,
+      takenNames: siblings.map((v) => (v.id === version.id ? version.name : v.name)),
       async onSave(name) {
-        const created = await store.addVersion({ recipeId: recipe.id, name, items: version.items, steps: tidySteps() });
+        const created = await resolvingConflicts((overwrite) => store.addVersion(
+          { recipeId: recipe.id, name, items: version.items, steps: tidySteps() },
+          { recipe, source: { ...savedVersion, name: version.name }, base, overwrite },
+        ));
         clean = snapshot();
         navigate(`#/ricetta/${created.id}`);
         toast(`Versione «${name}» creata.`);
       },
     }),
-    'edit-ingredient': (index) => ingredientDialog({
-      ingredient: ingredientOf(version.items[index].ingredientId),
-      async onSave(data) { await store.saveIngredient(data); drawItems(); toast('Ingrediente salvato.'); },
-    }),
+    'edit-ingredient': (index) => {
+      const ingredient = ingredientOf(version.items[index].ingredientId);
+      ingredientDialog({
+        ingredient,
+        async onSave(data) {
+          await resolvingConflicts((overwrite) => store.saveIngredient(data, { base: ingredient, overwrite }));
+          drawItems();
+          toast('Ingrediente salvato.');
+        },
+      });
+    },
     'new-ingredient': () => ingredientDialog({
       async onSave(data) {
         const created = await store.saveIngredient(data);
@@ -178,10 +202,10 @@ export function detailView(root, { store, navigate, versionId }) {
     'step-down': (index) => moveStep(index, 1),
     async save() {
       if (!quantitiesAreValid()) return;
-      version.steps = tidySteps();
+      const edited = { ...version, steps: tidySteps() };
       const content = (v) => JSON.stringify([v.items, v.steps]);
-      if (content(version) !== content(savedVersion)) version.demo = false;
-      if (await attempt(() => store.saveRecipe(recipe, version))) {
+      if (content(edited) !== content(savedVersion)) edited.demo = false;
+      if (await attempt(() => resolvingConflicts((overwrite) => store.saveRecipe(recipe, edited, { base, overwrite })))) {
         clean = snapshot();
         navigate(`#/ricetta/${version.id}`);
         toast('Ricetta salvata.');

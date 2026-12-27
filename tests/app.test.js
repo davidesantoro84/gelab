@@ -4,7 +4,7 @@ import { calculateBalance, resolveItems, scaleItems, totalGrams } from '../js/do
 import { isValidDatabase } from '../js/domain/model.js';
 import { createSeed } from '../js/data/seed.js';
 import { STORAGE_KEY } from '../js/data/storage.js';
-import { createStore } from '../js/data/store.js';
+import { ConflictError, createStore } from '../js/data/store.js';
 import { formatGrams, parseNumber } from '../js/ui/format.js';
 import { html } from '../js/ui/html.js';
 
@@ -97,6 +97,73 @@ test('un salvataggio fallito non altera i dati', async () => {
   adapter.fail = true;
   await assert.rejects(store.deleteRecipe('mango'));
   assert.ok(store.recipe('mango'));
+});
+
+test('due schede: salvare in una non cancella le modifiche dell’altra', async () => {
+  const adapter = memoryAdapter();
+  const [a, b] = [await createStore(adapter), await createStore(adapter)];
+  const base = { recipe: a.recipe('mango'), version: a.version('mango-standard') };
+  await b.saveRecipe({ ...b.recipe('fragola'), name: 'Fragola nuova' }, b.version('fragola-standard'));
+  await b.saveRecipe({ ...b.recipe('mango'), name: 'Mango nuovo' }, b.version('mango-standard'));
+  const { recipe: added } = await b.addRecipe({ name: 'Pesca', category: 'base-frutta' });
+
+  const edited = structuredClone(base.version);
+  edited.items[0].grams = 2000;
+  await a.saveRecipe(base.recipe, edited, { base });
+  const reopened = await createStore(adapter);
+  assert.equal(reopened.recipe('fragola').name, 'Fragola nuova');
+  assert.equal(reopened.recipe('mango').name, 'Mango nuovo');
+  assert.ok(reopened.recipe(added.id));
+  assert.equal(reopened.version('mango-standard').items[0].grams, 2000);
+});
+
+test('due schede: gli stessi dati si sostituiscono solo con una conferma', async () => {
+  const adapter = memoryAdapter();
+  const [a, b] = [await createStore(adapter), await createStore(adapter)];
+  const base = { recipe: a.recipe('mango'), version: a.version('mango-standard') };
+  await b.saveRecipe({ ...b.recipe('mango'), name: 'Nome B' }, b.version('mango-standard'));
+  const mine = { ...base.recipe, name: 'Nome A' };
+  await assert.rejects(a.saveRecipe(mine, base.version, { base }), ConflictError);
+  assert.equal((await createStore(adapter)).recipe('mango').name, 'Nome B');
+  await a.saveRecipe(mine, base.version, { base, overwrite: true });
+  assert.equal((await createStore(adapter)).recipe('mango').name, 'Nome A');
+
+  const latte = a.ingredients().find((i) => i.id === 'latte');
+  await b.saveIngredient({ ...latte, pod: 1 });
+  await assert.rejects(a.saveIngredient({ ...latte, pod: 2 }, { base: latte }), ConflictError);
+  await a.saveIngredient({ ...latte, pac: 9 }, { base: latte });
+  const saved = (await createStore(adapter)).ingredients().find((i) => i.id === 'latte');
+  assert.deepEqual([saved.pod, saved.pac], [1, 9]);
+});
+
+test('due schede: i dati salvati restano sempre leggibili', async () => {
+  const adapter = memoryAdapter();
+  const [a, b] = [await createStore(adapter), await createStore(adapter)];
+  const base = { recipe: a.recipe('mango'), version: a.version('mango-standard') };
+  await b.deleteVersion('bianca-standard');
+  await assert.rejects(a.deleteVersion('bianca-meno-dolce'), ConflictError);
+  // L'altra scheda carica una copia senza la ricetta e i suoi ingredienti.
+  await b.importData(JSON.stringify({ schema: 1, ingredients: [], recipes: [], versions: [] }));
+  await a.saveRecipe(base.recipe, base.version, { base });
+  assert.ok(isValidDatabase(adapter.data));
+  assert.ok((await createStore(adapter)).recipe('mango'));
+});
+
+test('una nuova versione conserva i dati cambiati della ricetta', async () => {
+  const adapter = memoryAdapter();
+  const store = await createStore(adapter);
+  const base = { recipe: store.recipe('mango'), version: store.version('mango-standard') };
+  const created = await store.addVersion({ recipeId: 'mango', name: 'V2', items: base.version.items }, {
+    recipe: { ...base.recipe, name: 'Mango nuovo', category: 'granita', description: 'Altra' },
+    source: { ...base.version, name: 'Classica' },
+    base,
+  });
+  const reopened = await createStore(adapter);
+  const { name, category, description } = reopened.recipe('mango');
+  assert.deepEqual([name, category, description], ['Mango nuovo', 'granita', 'Altra']);
+  assert.equal(reopened.version('mango-standard').name, 'Classica');
+  assert.deepEqual(reopened.version('mango-standard').items, base.version.items);
+  assert.ok(reopened.version(created.id));
 });
 
 test('importazione: rifiuta file non validi, accetta la propria copia', async () => {

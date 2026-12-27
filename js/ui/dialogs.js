@@ -1,8 +1,12 @@
 import {
   COMPOSITION_FIELDS, INGREDIENT_CATEGORIES, POWER_FIELDS, RECIPE_CATEGORIES,
 } from '../config/catalog.js';
+import { ConflictError } from '../data/store.js';
 import { formatValue, parseNumber, toInput } from './format.js';
 import { html, setHtml } from './html.js';
+
+const SAVE_ERROR = 'Non è stato possibile salvare: lo spazio del browser è pieno o bloccato.';
+const saveError = (error) => (error instanceof ConflictError ? error.message : SAVE_ERROR);
 
 let toastTimer;
 export function toast(message) {
@@ -20,7 +24,7 @@ export async function attempt(operation) {
     return true;
   } catch (error) {
     console.error(error);
-    toast('Non è stato possibile salvare: lo spazio del browser è pieno o bloccato.');
+    toast(saveError(error));
     return false;
   }
 }
@@ -72,8 +76,6 @@ const text = (data, name) => data.get(name).trim();
 const options = (list, selected) => list.map(({ id, label }) =>
   html`<option value="${id}" ${id === selected && html`selected`}>${label}</option>`);
 
-const SAVE_ERROR = 'Non è stato possibile salvare: lo spazio del browser è pieno o bloccato.';
-
 export function recipeDialog({ recipe, versionName, onSave }) {
   openForm({
     title: recipe ? 'Modifica dati ricetta' : 'Nuova ricetta',
@@ -91,7 +93,7 @@ export function recipeDialog({ recipe, versionName, onSave }) {
         await onSave({
           name: text(data, 'name'), category: data.get('category'), description: text(data, 'description'),
         }, data.has('version') ? text(data, 'version') : undefined);
-      } catch { return SAVE_ERROR; }
+      } catch (error) { return saveError(error); }
     },
   });
 }
@@ -101,13 +103,13 @@ export function versionDialog({ currentName, takenNames, onSave }) {
     title: 'Nuova versione',
     submitLabel: 'Crea versione',
     body: html`
-      <p class="muted">Parte da una copia di «${currentName}», con le modifiche che vedi ora. La versione «${currentName}» resta com’era all’ultimo salvataggio.</p>
+      <p class="muted">Parte da una copia di «${currentName}», con le modifiche che vedi ora. In «${currentName}» ingredienti e procedimento restano come all’ultimo salvataggio.</p>
       ${field('Nome della versione', html`<input name="name" maxlength="60" placeholder="Es. Meno dolce" autocomplete="off">`)}`,
     async onSubmit(data) {
       const name = text(data, 'name');
       if (!name) return 'Scrivi il nome della versione.';
       if (takenNames.some((n) => n.toLowerCase() === name.toLowerCase())) return 'Esiste già una versione con questo nome.';
-      try { await onSave(name); } catch { return SAVE_ERROR; }
+      try { await onSave(name); } catch (error) { return saveError(error); }
     },
   });
 }
@@ -156,7 +158,7 @@ export function ingredientDialog({ ingredient, onSave }) {
       if (COMPOSITION_FIELDS.reduce((s, f) => s + entry[f.id], 0) > 100.5) {
         return 'La composizione supera 100 g: controlla i valori.';
       }
-      try { await onSave(entry); } catch { return SAVE_ERROR; }
+      try { await onSave(entry); } catch (error) { return saveError(error); }
     },
   });
 }

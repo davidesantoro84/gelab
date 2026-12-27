@@ -18,6 +18,7 @@ let store;
 let currentView = null;
 let currentHash = '';
 let lastVersionId = null;
+let stale = false; // Un'altra scheda ha cambiato i dati e qui non sono ancora stati riletti.
 
 const canLeave = () => !currentView?.isDirty() || confirm(LEAVE_MESSAGE);
 
@@ -42,19 +43,27 @@ function draw() {
   currentView = section.view(root, { store, navigate, versionId: id }) ?? null;
 }
 
+async function refresh() {
+  if (stale) {
+    stale = false;
+    await store.reload();
+  }
+  draw();
+}
+
 function navigate(hash) {
-  if (location.hash === hash) draw();
+  if (location.hash === hash) refresh();
   else location.hash = hash;
 }
 
-function onHashChange() {
+async function onHashChange() {
   if (location.hash === currentHash) return;
   if (!canLeave()) {
     history.replaceState(null, '', currentHash || '#/ricettario');
     return;
   }
   currentHash = location.hash;
-  draw();
+  await refresh();
   window.scrollTo(0, 0);
   root.focus({ preventScroll: true });
 }
@@ -75,12 +84,13 @@ async function start() {
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('beforeunload', (e) => { if (currentView?.isDirty()) e.preventDefault(); });
   localStorageAdapter.onExternalChange(async () => {
-    if (currentView?.isDirty()) {
-      toast('I dati sono cambiati in un’altra scheda. Salva o annulla, poi ricarica la pagina.');
+    stale = true;
+    // Ridisegnare farebbe perdere le modifiche in corso, anche in una finestra con campi da compilare.
+    if (currentView?.isDirty() || document.querySelector('dialog[open] [name]')) {
+      toast('I dati sono cambiati in un’altra scheda. Le modifiche che stai facendo qui sono ancora presenti.');
       return;
     }
-    await store.reload();
-    draw();
+    await refresh();
   });
   document.getElementById('data-button').addEventListener('click', () => dataDialog({
     store,
