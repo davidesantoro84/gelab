@@ -122,6 +122,8 @@ th small { display: block; color: var(--muted); font-size: .8125rem; }
 tfoot th, tfoot td { border-bottom: 0; font-weight: 650; }
 tfoot .muted { font-weight: 400; }
 .detail .items tbody th, .detail .items tbody td { padding-block: 5px; }
+.items .link { min-width: 44px; min-height: 40px; }
+.items .tag { white-space: nowrap; }
 .unit-input { display: inline-flex; align-items: center; gap: 6px; }
 .unit-input input { width: 96px; text-align: right; }
 .row-action { width: 44px; text-align: right; }
@@ -156,11 +158,11 @@ tfoot .muted { font-weight: 400; }
 /* Finestre e messaggi */
 dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 12px; color: inherit; overflow-y: auto; }
 dialog::backdrop { background: rgb(23 33 31 / .45); }
-dialog form { display: grid; gap: 16px; padding: 22px; }
+dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px; }
 dialog h2 { font-size: 1.25rem; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
-.field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin-bottom: 8px; }
 .sum { font-size: .875rem; color: var(--muted); }
 .sum.warning { color: var(--warn-text); font-weight: 600; }
 .error { color: var(--danger); font-weight: 550; }
@@ -207,6 +209,12 @@ legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
   .steps li { flex-wrap: wrap; gap: 4px 8px; }
   .step-actions { width: 100%; justify-content: flex-end; }
   .add-row .button { flex: 1; }
+}
+
+/* Telefoni stretti: senza la colonna «Quota» i nomi restano leggibili */
+@media (max-width: 380px) {
+  .detail .items tr > :nth-child(3) { display: none; }
+  .header-actions .button { padding-inline: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
