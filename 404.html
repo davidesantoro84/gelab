@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pagina non trovata – Gelato Assistant</title>
+  <script>
+    // Per un periodo l'app è stata in /gelab/gelab/: i link e le icone salvati allora (anche #/ricetta/…) la aprono ancora.
+    if (/^\/gelab\/gelab(\/|$)/.test(location.pathname)) location.replace('/gelab/' + location.hash);
+  </script>
+</head>
+<body>
+  <p>Pagina non trovata. <a href="/gelab/">Apri Gelato Assistant</a></p>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { localStorageAdapter } from './data/storage.js';
 import { createStore } from './data/store.js';
-import { dataDialog, reportDialog, toast } from './ui/dialogs.js';
+import { dataDialog, toast } from './ui/dialogs.js';
 import { html, setHtml } from './ui/html.js';
 import { calculatorView } from './ui/views/calculator.js';
 import { detailView } from './ui/views/detail.js';
@@ -60,8 +60,6 @@ function onHashChange() {
 }
 
 async function start() {
-  // Prima di tutto il resto: si può segnalare anche se i dati non si caricano.
-  document.getElementById('report-button').addEventListener('click', reportDialog);
   try {
     store = await createStore(localStorageAdapter);
   } catch (error) {

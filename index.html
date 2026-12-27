@@ -2,14 +2,27 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gelato Assistant</title>
-  <script>
-    // L'app gelab prima stava qui: i vecchi link e le icone sulla schermata Home (anche #/ricetta/…) la aprono ancora.
-    location.replace('gelab/' + location.hash);
-  </script>
+  <meta name="description" content="Gestione e bilanciamento delle ricette di gelateria artigianale.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <noscript><a href="gelab/">Apri Gelato Assistant</a></noscript>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/ricettario"><img src="icon.svg" alt="" width="28" height="28">Gelato Assistant</a>
+      <nav id="nav" aria-label="Sezioni"></nav>
+      <button class="nav-item data-button" type="button" id="data-button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></svg>
+        <span>Copia dei dati</span>
+      </button>
+    </aside>
+    <main id="view" tabindex="-1"><p class="muted">Caricamento…</p></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Per usare Gelato Assistant occorre attivare JavaScript.</noscript>
 </body>
 </html>

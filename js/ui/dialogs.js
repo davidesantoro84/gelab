@@ -1,7 +1,6 @@
 import {
   COMPOSITION_FIELDS, INGREDIENT_CATEGORIES, POWER_FIELDS, RECIPE_CATEGORIES,
 } from '../config/catalog.js';
-import { REPORT_MAX_LENGTH, reportUrl } from '../config/report.js';
 import { formatValue, parseNumber, toInput } from './format.js';
 import { html, setHtml } from './html.js';
 
@@ -158,25 +157,6 @@ export function ingredientDialog({ ingredient, onSave }) {
         return 'La composizione supera 100 g: controlla i valori.';
       }
       try { await onSave(entry); } catch { return SAVE_ERROR; }
-    },
-  });
-}
-
-export function reportDialog() {
-  openForm({
-    title: 'Segnala un problema',
-    submitLabel: 'Apri Claude Code',
-    body: html`
-      ${field('Che cosa non va?', html`<textarea name="report" rows="5" maxlength="${REPORT_MAX_LENGTH}" placeholder="Es. Nel calcolatore il totale non si aggiorna"></textarea>`)}
-      <p class="muted small">Si apre una nuova sessione di Claude Code con il messaggio già pronto: controllalo e invialo.</p>`,
-    onSubmit(data, form) {
-      if (!text(data, 'report')) {
-        form.elements.report.focus();
-        return 'Scrivi che cosa non va.';
-      }
-      const page = window.open(reportUrl(data.get('report')), '_blank');
-      if (!page) return 'Il browser ha bloccato l’apertura di Claude Code. Consenti le finestre a comparsa e riprova.';
-      page.opener = null;
     },
   });
 }

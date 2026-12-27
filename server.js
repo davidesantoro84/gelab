@@ -16,11 +16,6 @@ const types = {
 createServer(async (req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    // Come GitHub Pages: /app diventa /app/, altrimenti i percorsi relativi non funzionano.
-    if (!path.endsWith('/') && !extname(path)) {
-      res.writeHead(301, { Location: `${path}/` }).end();
-      return;
-    }
     const file = normalize(join(root, path.endsWith('/') ? `${path}index.html` : path));
     if (!file.startsWith(root) || file.includes(`${sep}.`)) throw new Error('Percorso non valido');
     const body = await readFile(file);
@@ -33,4 +28,4 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Pagina non trovata');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Server avviato: apri http://localhost:${port}/<cartella dell’app>/`));
+}).listen(port, '127.0.0.1', () => console.log(`Server avviato: apri http://localhost:${port}/`));

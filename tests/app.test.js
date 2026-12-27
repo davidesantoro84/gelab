@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateBalance, resolveItems, scaleItems, totalGrams } from '../js/domain/calculations.js';
 import { isValidDatabase } from '../js/domain/model.js';
-import { reportUrl } from '../js/config/report.js';
 import { createSeed } from '../js/data/seed.js';
 import { STORAGE_KEY } from '../js/data/storage.js';
 import { createStore } from '../js/data/store.js';
@@ -121,19 +120,4 @@ test('dati illeggibili vengono messi da parte', async () => {
 
 test('il testo inserito non diventa HTML', () => {
   assert.equal(String(html`<b>${'<img src=x onerror="1">'}</b>`), '<b>&lt;img src=x onerror=&quot;1&quot;&gt;</b>');
-});
-
-test('segnalazione: il link apre Claude Code su questo repository con testo e istruzioni', () => {
-  const report = 'Totale errato: 50% + 1 & "più" #2?\nSeconda riga è 🍦';
-  const link = reportUrl(`  ${report}  `);
-  const url = new URL(link);
-  assert.equal(url.origin + url.pathname, 'https://claude.ai/code/new');
-  assert.deepEqual([...url.searchParams.keys()], ['repo', 'q']);
-  assert.equal(url.searchParams.get('repo'), 'davidesantoro84/app');
-  assert.ok(!link.includes('+'));
-  const message = url.searchParams.get('q');
-  assert.ok(message.includes(`\n\n${report}\n\n`));
-  const steps = ['gelab/', 'npm test', 'su main', 'https://davidesantoro84.github.io/app/gelab/', 'notifica push'];
-  const positions = steps.map((s) => message.indexOf(s, message.indexOf('---')));
-  assert.ok(positions.every((p, i) => p > (positions[i - 1] ?? 0)), String(positions));
 });
