@@ -33,4 +33,4 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Pagina non trovata');
   }
-}).listen(port, '127.0.0.1', () => console.log(`App disponibili su http://localhost:${port}`));
+}).listen(port, '127.0.0.1', () => console.log(`Server avviato: apri http://localhost:${port}/<cartella dell’app>/`));
